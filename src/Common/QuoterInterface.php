@@ -49,6 +49,10 @@ interface QuoterInterface
      * If the name contains a dot, this method will separately quote the
      * parts before and after the dot.
      *
+     * Embedded closing delimiters are escaped according to the dialect.
+     * Already-quoted identifiers are preserved when their delimiters are
+     * syntactically valid.
+     *
      * @param string $spec The identifier name to quote.
      *
      * @return string The quoted identifier name.

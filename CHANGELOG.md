@@ -9,6 +9,12 @@ this package. The 7.0.0-beta1 and 7.0.0-beta2 notes below list everything
 since 3.x, and docs/upgrading.md works through the breaking changes as
 ordered steps.
 
+### Fixed
+
+- [FIX] Escape embedded identifier closing delimiters and safely quote malformed
+  pre-quoted names, preventing identifier input from injecting SQL across
+  dialects.
+
 ## 7.0.0-beta2
 
 Changes since 7.0.0-beta1. Read together with the 7.0.0-beta1 notes for
