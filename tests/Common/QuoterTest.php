@@ -67,7 +67,7 @@ class QuoterTest extends TestCase
 
             // A quote-looking input that closes before SQL syntax is still
             // treated as an identifier and escaped, not passed through.
-            $unsafe = "{$prefix}users{$suffix}; DROP TABLE users --{$suffix}";
+            $unsafe = "{$prefix}users{$suffix};DROP/**/TABLE/**/users--{$suffix}";
             $expect = $prefix
                 . str_replace($suffix, $suffix . $suffix, $unsafe)
                 . $suffix;
