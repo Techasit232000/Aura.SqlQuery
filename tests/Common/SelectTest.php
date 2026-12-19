@@ -267,6 +267,21 @@ class SelectTest extends AbstractQueryTest
         $this->assertSameSql($expect, $actual);
     }
 
+    public function testFromRawPreservesSqlExpression()
+    {
+        $this->query->cols(['*'])
+                    ->fromRaw('generate_series(1, 2)');
+
+        $actual = $this->query->__toString();
+        $expect = '
+            SELECT
+                *
+            FROM
+                generate_series(1, 2)
+        ';
+        $this->assertSameSql($expect, $actual);
+    }
+
     public function testDuplicateFromTable()
     {
         $this->query->cols(['*']);

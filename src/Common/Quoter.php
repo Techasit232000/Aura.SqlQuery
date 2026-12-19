@@ -73,6 +73,10 @@ class Quoter implements QuoterInterface
      * If the name contains a dot, this method will separately quote the
      * parts before and after the dot.
      *
+     * Embedded closing delimiters are escaped according to the dialect.
+     * Already-quoted identifiers are preserved when their delimiters are
+     * syntactically valid.
+     *
      * @param string $spec The identifier name to quote.
      *
      * @return string The quoted identifier name.
@@ -86,10 +90,9 @@ class Quoter implements QuoterInterface
     {
         $spec = trim($spec);
 
-        // issue #183: leave an identifier the caller already quoted as they
-        // wrote it, the way quoteNamesIn() does for expressions. The test is
-        // against this dialect's own quotes, so `"odd,name"` is a finished
-        // identifier on PostgreSQL and still a name to wrap on MySQL.
+        // issue #183: preserve a well-formed identifier already quoted with
+        // this dialect's delimiters. The test is dialect-specific, so
+        // `"odd,name"` is finished on PostgreSQL and a name to wrap on MySQL.
         if ($this->isQuotedName($spec)) {
             return $spec;
         }
@@ -299,6 +302,12 @@ class Quoter implements QuoterInterface
             return $name;
         }
 
+        $name = str_replace(
+            $this->quote_name_suffix,
+            $this->quote_name_suffix . $this->quote_name_suffix,
+            $name
+        );
+
         return $this->quote_name_prefix
              . $name
              . $this->quote_name_suffix;
@@ -315,10 +324,28 @@ class Quoter implements QuoterInterface
      */
     protected function isQuotedName(string $text): bool
     {
-        $len = strlen($this->quote_name_prefix) + strlen($this->quote_name_suffix);
-        return strlen($text) >= $len
-            && str_starts_with($text, $this->quote_name_prefix)
-            && str_ends_with($text, $this->quote_name_suffix);
+        $prefix_len = strlen($this->quote_name_prefix);
+        $suffix_len = strlen($this->quote_name_suffix);
+        $text_len = strlen($text);
+        if (
+            $text_len < $prefix_len + $suffix_len
+            || ! str_starts_with($text, $this->quote_name_prefix)
+            || ! str_ends_with($text, $this->quote_name_suffix)
+        ) {
+            return false;
+        }
+
+        $name = substr($text, $prefix_len, $text_len - $prefix_len - $suffix_len);
+        $offset = 0;
+        while (($pos = strpos($name, $this->quote_name_suffix, $offset)) !== false) {
+            $escaped_suffix = $this->quote_name_suffix . $this->quote_name_suffix;
+            if (substr($name, $pos, strlen($escaped_suffix)) !== $escaped_suffix) {
+                return false;
+            }
+            $offset = $pos + strlen($escaped_suffix);
+        }
+
+        return true;
     }
 
     /**

@@ -48,6 +48,43 @@ class QuoterTest extends TestCase
         $this->assertSame('"table".*', $actual);
     }
 
+    public function testQuoteNameEscapesClosingDelimiterAcrossDialects()
+    {
+        $quoters = [
+            'common' => new Quoter(),
+            'mysql' => new \Aura\SqlQuery\Mysql\Quoter(),
+            'pgsql' => new \Aura\SqlQuery\Pgsql\Quoter(),
+            'sqlsrv' => new \Aura\SqlQuery\Sqlsrv\Quoter(),
+        ];
+
+        foreach ($quoters as $db_type => $quoter) {
+            $prefix = $quoter->getQuoteNamePrefix();
+            $suffix = $quoter->getQuoteNameSuffix();
+
+            $name = "name{$suffix}part";
+            $expect = $prefix . "name{$suffix}{$suffix}part" . $suffix;
+            $this->assertSame($expect, $quoter->quoteName($name), "quoting for {$db_type}");
+
+            // A quote-looking input that closes before SQL syntax is still
+            // treated as an identifier and escaped, not passed through.
+            $unsafe = "{$prefix}users{$suffix}; DROP TABLE users --{$suffix}";
+            $expect = $prefix
+                . str_replace($suffix, $suffix . $suffix, $unsafe)
+                . $suffix;
+            $this->assertSame($expect, $quoter->quoteName($unsafe), "quoting for {$db_type}");
+
+            $quoted = "{$prefix}compound.group{$suffix}";
+            $this->assertSame($quoted, $quoter->quoteName($quoted), "quoting for {$db_type}");
+
+            $quoted_with_escaped_delimiter = "{$prefix}odd{$suffix}{$suffix}name{$suffix}";
+            $this->assertSame(
+                $quoted_with_escaped_delimiter,
+                $quoter->quoteName($quoted_with_escaped_delimiter),
+                "quoting for {$db_type}"
+            );
+        }
+    }
+
     public function testQuoteNamesIn()
     {
         $sql = "*, *.*, f.bar, foo.bar, CONCAT('foo.bar', \"baz.dib\") AS zim";
